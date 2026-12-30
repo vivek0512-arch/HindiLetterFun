@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hindi letter quiz</title>
+<meta name="claude:search" content="A picture quiz for children learning Hindi vowels and consonants. Look at a big letter, pick its sound from four choices, and collect stars with cheerful praise. Bright, phone-friendly Devanagari alphabet game.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;color-scheme:dark;--bg:#141a38;--card:#232c59;--ink:#f4f6ff;--pop:#8a6500;--good:#23633a;--bad:#7a352e;--edge:#aab6ee;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.25 "Baloo 2","Noto Sans Devanagari",system-ui,sans-serif}
+main{max-width:440px;margin:auto;padding:6px 14px 10px;text-align:center}
+h1{margin:0 0 4px;font-size:1.25rem}
+button{font:inherit;color:var(--ink);background:var(--card);border:3px solid var(--edge);border-radius:18px;cursor:pointer;box-shadow:0 4px 0 var(--edge)}
+button:focus-visible{outline:4px solid #ff6b4a;outline-offset:3px}
+.row{display:flex;gap:8px;justify-content:center}
+.tabs button{flex:1;padding:2px;font-weight:700}
+.tabs [aria-pressed=true]{background:var(--pop)}
+.stats{display:flex;justify-content:space-between;margin:8px 4px 0;font-weight:700}
+progress{display:block;width:100%;height:8px;accent-color:#ff8a3d}
+#tile{margin:6px auto;width:min(100%,200px,26vh);min-width:120px;aspect-ratio:1;display:grid;place-items:center;background:#fff;color:#1c2654;border:7px solid #ffc933;border-radius:28px;font-size:clamp(70px,14vh,112px);font-weight:700;line-height:1}
+#choices{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+#choices button{padding:11px 6px;font-size:1.4rem;font-weight:800}
+#choices button:disabled{cursor:default;opacity:.55}
+#choices button.good{background:var(--good);opacity:1}
+#choices button.bad{background:var(--bad);opacity:1}
+#msg{min-height:2.5em;margin:8px 0 4px;font-size:1rem;font-weight:700}
+.go{padding:4px 28px;margin-bottom:4px;background:var(--pop);font-weight:800;font-size:1.1rem}
+#card{position:fixed;inset:0;z-index:5;display:flex;overflow:auto;padding:16px;background:rgba(10,15,40,.65)}
+#card>div{margin:auto;width:min(100%,340px);padding:16px;background:var(--card);border:6px solid #ffc933;border-radius:28px}
+#card p{margin:6px 0;font-size:1.6rem;font-weight:700}
+#pic{font-size:110px;line-height:1.2}
+#card #word{font-size:3.6rem;font-weight:800}
+#card #mean{font-size:2rem}
+#ok{font-size:1.6rem;padding:8px 48px;margin-top:8px}
+@media(min-width:700px) and (min-height:650px){
+body{font-size:22px}
+main{max-width:640px;padding:24px}
+h1{font-size:2.2rem;margin-bottom:16px}
+.tabs button{padding:10px}
+.stats{margin-top:20px}
+#tile{margin:20px auto;width:min(100%,340px,32vh);font-size:clamp(130px,18vh,200px)}
+#choices{gap:26px}
+#choices button{padding:20px;font-size:2.2rem}
+#msg{margin-top:20px;font-size:1.4rem}
+#card>div{width:520px;padding:32px}
+#pic{font-size:160px}
+#card #word{font-size:5rem}
+}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>🦜 Hindi letter fun</h1>
+<div class="row tabs">
+<button data-m="v">Vowels</button><button data-m="c">Consonants</button><button data-m="a">Both</button>
+</div>
+<div class="stats"><span id="count"></span><span id="stars"></span><span id="streak"></span></div>
+<progress id="bar" max="10" value="0" aria-label="Questions done"></progress>
+<section id="quiz">
+<div id="tile" lang="hi"></div>
+<div id="choices"></div>
+<p id="msg" aria-live="polite"></p>
+<div id="card" role="dialog" aria-modal="true" aria-labelledby="cheer" hidden><div>
+<p id="cheer"></p>
+<div id="pic" aria-hidden="true"></div>
+<p id="word" lang="hi"></p>
+<p id="mean"></p>
+<p id="note"></p>
+<button class="go" id="ok">OK</button>
+</div></div>
+</section>
+<section id="end" hidden>
+<div style="font-size:90px">🏆</div>
+<h1 id="final"></h1>
+<p id="praise"></p>
+<button class="go" id="again">Play again</button>
+</section>
+</main>
+<script>
+const parse=s=>s.split(' ').map(p=>p.split(':'));
+const V=parse('अ:a आ:aa इ:e ई:ee उ:u ऊ:oo ऋ:ru ए:ay ऐ:ai ओ:o औ:ow अं:ung अः:aha');
+const C=parse('क:ka ख:kha ग:ga घ:gha ङ:nga च:cha छ:chha ज:ja झ:jha ञ:nya ट:tta ठ:ttha ड:dda ढ:ddha ण:nna त:ta थ:tha द:da ध:dha न:na प:pa फ:fa ब:ba भ:bha म:ma य:ya र:ra ल:la व:va श:sha ष:shha स:sa ह:ha');
+/* sound-alike pairs are never offered together */
+const TWINS=['tta ta','ttha tha','dda da','ddha dha','nna na','sha shha'].map(s=>s.split(' '));
+const CHEER=['Shabash! Super job! 🌟','Wow, you got it! 🎉','Brilliant reading! 🚀','You are a Hindi star! ⭐','Fantastic! Keep going! 🦁','Well done, clever one! 🌈'];
+const TRY=['Good try! This one is','You are learning! It is','Nice effort! Remember,','Brave guess! This is'];
+const $=id=>document.getElementById(id);
+/* letter, Hindi word, how to say it, English, picture */
+const W=Object.fromEntries('अ,अनानास,ananaas,pineapple,🍍;आ,आम,aam,mango,🥭;इ,इमारत,emaarat,building,🏢;ई,ईंट,eent,brick,🧱;उ,उल्लू,ullu,owl,🦉;ऊ,ऊन,oon,wool,🧶;ऋ,ऋषि,rushi,sage,👴;ए,एक,ek,one,1️⃣;ऐ,ऐनक,ainak,spectacles,👓;ओ,ओस,os,dew,💧;औ,औरत,aurat,woman,👩;अं,अंगूर,angoor,grapes,🍇;अः,प्रातः,praataha,morning,🌅;क,केला,kela,banana,🍌;ख,खरगोश,khargosh,rabbit,🐇;ग,गाय,gaay,cow,🐄;घ,घर,ghar,house,🏠;ङ,गङ्गा,ganga,river Ganga,🌊;च,चम्मच,chammach,spoon,🥄;छ,छाता,chhaata,umbrella,☂️;ज,जहाज़,jahaaz,ship,🚢;झ,झंडा,jhanda,flag,🚩;ञ,पञ्जा,panja,paw,🐾;ट,टमाटर,ttamaatar,tomato,🍅;ठ,ठंड,tthand,cold,🥶;ड,डमरू,ddamroo,small drum,🪘;ढ,ढोल,ddhol,drum,🥁;ण,वीणा,veenna,veena,🪕;त,तरबूज़,tarbooz,watermelon,🍉;थ,थैला,thaila,bag,👜;द,दूध,doodh,milk,🥛;ध,धनुष,dhanush,bow,🏹;न,नाक,naak,nose,👃;प,पतंग,patang,kite,🪁;फ,फूल,fuul,flower,🌸;ब,बकरी,bakri,goat,🐐;भ,भालू,bhaaloo,bear,🐻;म,मछली,machhli,fish,🐟;य,योग,yog,yoga,🧘;र,रेलगाड़ी,relgaadi,train,🚆;ल,लोमड़ी,lomdi,fox,🦊;व,वन,van,forest,🌳;श,शेर,sher,lion,🦁;ष,षट्कोण,shhatkon,hexagon,⬢;स,सेब,seb,apple,🍎;ह,हाथी,haathi,elephant,🐘'.split(';').map(r=>{const [k,...v]=r.split(',');return [k,v]}));
+let timer;
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.random()*a.length|0];
+let mode='v',list,n,score,streak;
+function start(){
+  const pool=mode==='v'?V:mode==='c'?C:V.concat(C);
+  list=mix(pool).slice(0,10);n=score=streak=0;
+  document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
+  $('quiz').hidden=false;$('end').hidden=true;show();
+}
+function stats(){
+  $('count').textContent='Letter '+Math.min(n+1,10)+' of 10';
+  $('stars').textContent='⭐ '+score;
+  $('streak').textContent='🔥 '+streak+' in a row';
+}
+function show(){
+  const [ch,say]=list[n];
+  $('tile').textContent=ch;$('msg').textContent='Which sound is this letter?';clearTimeout(timer);$('card').hidden=true;$('bar').value=n;stats();
+  const same=V.some(x=>x[0]===ch)?V:C;
+  const opts=[say];
+  for(const [,s] of mix(same)){
+    if(opts.length===4)break;
+    if(!opts.includes(s)&&!TWINS.some(t=>t.includes(s)&&opts.some(o=>t.includes(o))))opts.push(s);
+  }
+  $('choices').replaceChildren(...mix(opts).map(o=>{
+    const b=document.createElement('button');b.textContent=o;
+    b.onclick=()=>answer(b,o===say,say);return b;
+  }));
+}
+function answer(btn,right,say){
+  for(const b of $('choices').children){b.disabled=true;if(b.textContent===say){b.className='good';b.textContent='✅ '+say}}
+  if(right){score++;streak++;$('msg').textContent=pick(CHEER)}
+  else{streak=0;btn.className='bad';$('msg').textContent=pick(TRY)+' “'+say+'”. You can do it! 💪'}
+  stats();$('bar').value=n+1;
+  const ch=list[n][0],[word,sound,english,pic]=W[ch];
+  $('cheer').textContent=$('msg').textContent;
+  $('pic').textContent=pic;$('word').textContent=word;
+  $('mean').textContent=sound+' = '+english;
+  $('note').textContent=['ङ','ञ','ण','अः'].includes(ch)?'Look for '+ch+' inside this word':ch+' is for '+word;
+  timer=setTimeout(()=>{$('card').hidden=false;$('ok').focus()},800);
+}
+$('ok').onclick=()=>{
+  $('card').hidden=true;
+  if(++n<10)return show();
+  $('quiz').hidden=true;$('end').hidden=false;
+  $('final').textContent='You won '+score+' of 10 stars!';
+  $('praise').textContent=score>=8?'Amazing! You really know your letters! 🎊':score>=5?'Great work! You are getting better every time! 🌟':'Well done for finishing! Every game makes you smarter! 💛';
+};
+$('again').onclick=start;
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;start()});
+start();
+</script>
+</body>
+</html>
